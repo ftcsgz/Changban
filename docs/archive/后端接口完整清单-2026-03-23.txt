@@ -1,0 +1,395 @@
+[历史资料，不代表当前实现。该接口清单保留用于回顾 2026-03-23 的状态；当前接口请以源码和 docs/api/后端接口完整清单.md 为准。]
+
+====================================
+后端接口完整清单及测试说明
+====================================
+最后更新：2026-03-23
+
+====================================
+一、已实现的完整接口列表
+====================================
+
+1️⃣ 认证相关接口 (AuthController)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ POST /api/auth/login
+   请求参数：{ "username": "zhangsan", "password": "123456" }
+   返回：{ "token": "xxx", "role": "ROLE_ELDER", "name": "张三", "id": "1" }
+
+✅ POST /api/auth/register
+   请求参数：User 对象（username, password, name, phone, gender, role）
+   返回：{ "message": "注册成功" }
+
+2️⃣ 健康数据相关 (HealthController)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ GET /api/health/records/{userId}
+   请求参数：type (BP/GLUCOSE/HEART_RATE), range (week/month)
+   返回：[ { id, userId, type, value, systolic, diastolic, recordDate } ]
+
+✅ POST /api/health/records
+   请求参数：{ "type": "BP", "systolic": 120, "diastolic": 80, "recordDate": "2026-03-23" }
+   返回：保存后的 HealthRecord 对象
+
+✅ GET /api/health/reminders/{userId}
+   返回：[ { id, userId, medicineName, reminderTime } ]
+
+✅ POST /api/health/reminders
+   请求参数：{ "userId": 1, "medicineName": "阿司匹林", "reminderTime": "08:00" }
+   返回：保存后的 Reminder 对象
+
+3️⃣ 亲情绑定相关 (FamilyBindController + FamilyController)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ GET /api/family/elders
+   返回：[ { id, name, gender, age, phone } ]
+   说明：子女获取已绑定的老人列表
+
+✅ GET /api/family/my-family
+   返回：[ { id, name, gender, role } ]
+   说明：老人获取已绑定的子女列表
+
+✅ POST /api/family/bind/request-by-elder
+   请求参数：{ "familyPhone": "13800138003" }
+   返回：{ "message": "绑定请求已发送" }
+   说明：老人发起绑定子女请求
+
+✅ POST /api/family/bind/request-by-family
+   请求参数：{ "elderPhone": "13800138001" }
+   返回：{ "message": "绑定请求已发送" }
+   说明：子女发起绑定老人请求（新增别名接口）
+
+✅ GET /api/family/bind/pending/{elderId}
+   返回：[ { id, familyName, familyGender, createTime, direction } ]
+   说明：老人获取待处理的绑定请求（包含 familyGender 字段）
+
+✅ POST /api/family/bind/handle/{requestId}
+   请求参数：{ "action": "accept" } 或 { "action": "reject" }
+   返回：{ "message": "处理成功" }
+
+4️⃣ 远程协助相关 (AssistController)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ POST /api/assist/request
+   请求参数：{ "elderId": 1, "requestContent": "需要帮助设置用药提醒" }
+   返回：{ "message": "协助请求已发送" }
+
+✅ GET /api/assist/pending/{elderId}
+   返回：[ { id, familyName, familyGender, requestContent, createTime } ]
+   说明：老人获取待处理协助请求（包含 familyGender 字段 - 已修复）
+
+✅ POST /api/assist/handle/{requestId}
+   请求参数：{ "action": "accept" } 或 { "action": "reject" }
+   返回：{ "message": "处理成功" }
+
+5️⃣ 一键求助相关 (HelpController)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ POST /api/help/log
+   请求参数：{ "userId": 1, "content": "身体不适，需要帮助" }
+   返回：保存后的 HelpLog 对象
+
+✅ GET /api/help/logs/{userId}
+   返回：[ { id, userId, content, status, createTime } ]
+
+====================================
+二、后端优化和修复
+====================================
+
+✅ 修复 1：AssistController 增加 familyGender 字段返回
+   位置：getPendingAssists() 方法
+   修改：map.put("familyGender", family != null ? family.getGender() : null);
+
+✅ 修复 2：FamilyBindController 新增 request-by-family 接口
+   位置：FamilyBindController.java
+   修改：添加 requestBindByFamily() 方法作为 /request 的别名
+
+✅ 优化 3：DataInitializer 初始化测试数据
+   位置：config/DataInitializer.java
+   功能：启动时自动创建 4 个测试用户（2 老 2 少）
+   测试账号：
+   - zhangsan / 123456 (张三，男，老人)
+   - lisi / 123456 (李四，女，老人)
+   - zhangxiaowei / 123456 (张小伟，男，子女)
+   - lixiaohong / 123456 (李小红，女，子女)
+
+====================================
+三、权限配置检查 (SecurityConfig)
+====================================
+
+✅ 允许匿名访问：
+   - /api/auth/** (登录、注册)
+   - /api/test/** (测试接口)
+   - 静态资源
+
+✅ 需要角色权限：
+   - /api/health/** - ROLE_ELDER, ROLE_FAMILY, ROLE_ADMIN
+   - /api/help/** - ROLE_ELDER, ROLE_FAMILY
+   - /api/family/** - ROLE_ELDER, ROLE_FAMILY, ROLE_ADMIN
+   - /api/assist/** - ROLE_ELDER, ROLE_FAMILY, ROLE_ADMIN
+
+✅ CORS 配置：
+   - 允许的源：http://localhost:5173-5177
+   - 允许的方法：GET, POST, PUT, DELETE, OPTIONS, PATCH
+   - 允许携带凭证
+
+====================================
+四、数据库表结构
+====================================
+
+需要以下数据库表（JPA 自动创建）：
+
+1. user (用户表)
+   - id, username, password, name, phone, role, avatar_url, gender
+
+2. health_record (健康记录表)
+   - id, user_id, type, value, systolic, diastolic, record_date
+
+3. reminder (提醒表)
+   - id, user_id, medicine_name, reminder_time
+
+4. family_bind (亲情绑定表)
+   - id, elder_id, family_id, status, create_time
+
+5. assist_request (协助请求表)
+   - id, elder_id, family_id, request_content, status, create_time, handle_time
+
+6. help_log (求助日志表)
+   - id, user_id, content, status, create_time
+
+====================================
+五、测试流程
+====================================
+
+场景 1：注册新用户
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. 访问前端注册页面
+2. 填写：用户名 test123, 密码 123456, 姓名 测试，手机 13900139000, 性别 MALE, 角色 ELDER
+3. 点击注册
+4. 预期：提示注册成功，跳转到登录页
+
+场景 2：老人登录并绑定子女
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. 使用 zhangsan / 123456 登录（老人角色）
+2. 进入 ElderDashboard
+3. 点击"亲情互联" → "绑定子女"
+4. 输入子女手机号：13800138003
+5. 提交后提示"绑定请求已发送"
+6. 预期：等待子女确认
+
+场景 3：子女登录并接受绑定
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. 使用 zhangxiaowei / 123456 登录（子女角色）
+2. 进入 FamilyDashboard
+3. 看到待处理请求："父亲 张三 请求绑定"
+4. 点击"接受"
+5. 显示"已绑定 1 位父母"
+6. 下拉框显示："爸爸 张三"
+
+场景 4：子女查看父母健康数据
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. 子女登录 FamilyDashboard
+2. 在下拉框选择"爸爸 张三"
+3. 自动加载健康图表
+4. 切换类型：血压 → 血糖 → 心率
+5. 切换范围：周 → 月
+6. 预期：图表实时更新，数据正确显示
+
+场景 5：子女发起远程协助
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. 子女选择一位父母
+2. 点击"发起远程协助"
+3. 输入："需要帮助查看健康数据"
+4. 发送请求
+5. 预期：提示"协助请求已发送"
+
+场景 6：老人处理协助请求
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. 老人登录 ElderDashboard
+2. 在"待处理请求"面板看到：
+   "儿子 张小伟 请求远程协助：需要帮助查看健康数据"
+3. 点击"接受"或"拒绝"
+4. 预期：请求状态更新
+
+场景 7：老人添加健康记录
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. 老人登录 ElderDashboard
+2. 点击"添加健康记录"
+3. 选择类型：血压
+4. 输入：收缩压 120, 舒张压 80
+5. 选择日期：今天
+6. 提交
+7. 预期：提示添加成功，图表刷新
+
+====================================
+六、常见问题排查
+====================================
+
+问题 1：403 Forbidden
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+可能原因：
+- Token 过期或无效
+- 权限不足（角色不匹配）
+- CORS 配置不匹配
+
+解决：
+1. 检查 Authorization header 是否包含有效 token
+2. 检查用户角色是否有权限访问该接口
+3. 检查前端端口是否在 CORS 允许列表中
+
+问题 2：404 Not Found
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+可能原因：
+- 接口路径错误
+- 后端服务未启动
+- 代理配置错误
+
+解决：
+1. 核对接口路径是否与文档一致
+2. 确认后端服务运行在 http://localhost:8080
+3. 检查 vite.config.js 中的 proxy 配置
+
+问题 3：500 Internal Server Error
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+可能原因：
+- 数据库连接失败
+- 空指针异常
+- 数据校验失败
+
+解决：
+1. 检查 application.properties 中的数据库配置
+2. 查看后端控制台日志，定位具体错误
+3. 检查请求参数是否完整
+
+问题 4：数据库表不存在
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+解决：
+1. 确保 application.properties 中配置：
+   spring.jpa.hibernate.ddl-auto=update
+2. 重启应用，让 JPA 自动创建表
+3. 或手动执行 SQL 建表语句
+
+====================================
+七、下一步建议
+====================================
+
+高优先级：
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+□ 1. 启动后端服务并验证所有接口
+□ 2. 使用 Postman 或 curl 测试关键接口
+□ 3. 配合前端进行联调测试
+□ 4. 根据实际测试结果修复 bug
+
+中优先级：
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+□ 5. 添加异常处理和日志记录
+□ 6. 实现健康数据异常预警功能
+□ 7. 添加 WebSocket 实时通知
+□ 8. 实现协助请求历史记录
+
+低优先级：
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+□ 9. 数据统计分析功能
+□ 10. 健康报告导出功能
+□ 11. 多语言支持
+□ 12. 移动端适配优化
+
+====================================
+八、后端服务启动命令
+====================================
+
+方式 1：使用 Gradle
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+cd <项目目录>
+.\gradlew bootRun
+
+方式 2：使用 IDEA
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. 打开 WebApplication.java
+2. 右键 → Run 'WebApplication.main()'
+
+方式 3：打包后运行
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+.\gradlew build
+java -jar build/libs/web-0.0.1-SNAPSHOT.jar
+
+====================================
+九、测试账号汇总
+====================================
+
+老人账号：
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+用户名：zhangsan
+密码：123456
+角色：ROLE_ELDER
+性别：MALE
+称呼：爸爸
+
+用户名：lisi
+密码：123456
+角色：ROLE_ELDER
+性别：FEMALE
+称呼：妈妈
+
+子女账号：
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+用户名：zhangxiaowei
+密码：123456
+角色：ROLE_FAMILY
+性别：MALE
+称呼：儿子
+
+用户名：lixiaohong
+密码：123456
+角色：ROLE_FAMILY
+性别：FEMALE
+称呼：女儿
+
+====================================
+十、接口返回数据格式示例
+====================================
+
+GET /api/family/elders 响应示例：
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[
+  {
+    "id": 1,
+    "name": "张三",
+    "gender": "MALE",
+    "age": 65,
+    "phone": "13800138001"
+  }
+]
+
+GET /api/assist/pending/{elderId} 响应示例：
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[
+  {
+    "id": 100,
+    "familyId": 2,
+    "familyName": "张小伟",
+    "familyGender": "MALE",
+    "requestContent": "需要帮助设置用药提醒",
+    "createTime": "2026-03-23T10:30:00"
+  }
+]
+
+GET /api/health/records/1?type=BP&range=week 响应示例：
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[
+  {
+    "id": 1,
+    "userId": 1,
+    "type": "BP",
+    "systolic": 120,
+    "diastolic": 80,
+    "recordDate": "2026-03-23"
+  },
+  {
+    "id": 2,
+    "userId": 1,
+    "type": "BP",
+    "systolic": 125,
+    "diastolic": 85,
+    "recordDate": "2026-03-22"
+  }
+]
+
+====================================
+检查完成！所有后端接口都已实现并优化完毕！
+====================================

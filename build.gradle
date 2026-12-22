@@ -1,0 +1,92 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.4.1'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.changban'
+version = '2.1.0'
+description = 'Changban family care'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
+repositories {
+    if (!System.getenv('GITHUB_ACTIONS')) {
+        maven { url = 'https://maven.aliyun.com/repository/public' }
+    }
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
+    implementation 'org.flywaydb:flyway-core'
+    implementation 'org.flywaydb:flyway-mysql'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    runtimeOnly 'com.mysql:mysql-connector-j'
+    testRuntimeOnly 'com.h2database:h2'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    // Gradle 8+ / 9：显式加入 launcher，避免 "Failed to load JUnit Platform"
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+}
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+// npm ci is deliberately separate so offline builds can reuse the locked dependencies.
+if (project.hasProperty('withFrontend')) {
+    def webOutput = layout.buildDirectory.dir('web')
+    def npm = System.getProperty('os.name').toLowerCase().contains('windows') ? 'npm.cmd' : 'npm'
+    def checkWeb = tasks.register('checkWeb', Exec) {
+        workingDir 'frontend'
+        commandLine npm, 'run', 'check'
+    }
+    tasks.named('check') { dependsOn checkWeb }
+    def buildWeb = tasks.register('buildWeb', Exec) {
+        workingDir 'frontend'
+        mustRunAfter checkWeb
+        commandLine npm, 'run', 'build', '--', '--outDir', webOutput.get().asFile.absolutePath, '--emptyOutDir'
+    }
+    tasks.named('processResources') {
+        dependsOn buildWeb
+        exclude 'static/index.html'
+    }
+    tasks.named('bootJar') {
+        dependsOn buildWeb
+        from(webOutput) {
+            into 'BOOT-INF/classes/static'
+            // Git exports omit empty public asset folders. Keep both builds byte-identical.
+            includeEmptyDirs = false
+        }
+    }
+    // Local builds reuse one directory, which can also contain JARs from older versions.
+    def currentJar = tasks.named('bootJar').flatMap { it.archiveFile }
+    def localJarName = layout.buildDirectory.file('local-jar-name.txt')
+    tasks.register('localBootJar') {
+        dependsOn 'check', 'bootJar'
+        doLast {
+            localJarName.get().asFile.setText(currentJar.get().asFile.name, 'UTF-8')
+        }
+    }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

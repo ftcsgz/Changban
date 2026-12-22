@@ -1,0 +1,61 @@
+:root {
+  --bg-color: #f0f3f8;
+  --site-bg: #f4f6f9;
+  --text-primary: #2c3e50;
+  --font-size-base: 14px;
+  --font-ui: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  /* 与首页导航 / 主内容同宽，避免登录后页面在宽屏上「贴边」或忽宽忽窄 */
+  --site-content-max: 1120px;
+}
+
+[data-mode='elder'] {
+  --font-size-base: 18px;
+  /* 提高正文与背景的对比度，兼顾常见色弱（红绿不单靠颜色区分，配合文案与加粗） */
+  --text-primary: #1a1a1a;
+  --bg-color: #eef2f7;
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: auto;
+}
+
+/* 路由切换顶部进度条（NProgress） */
+#nprogress .bar {
+  background: linear-gradient(90deg, #174536, #1b7053) !important;
+  height: 3px !important;
+}
+
+#nprogress .peg {
+  box-shadow:
+    0 0 10px #1b7053,
+    0 0 5px #174536 !important;
+}
+
+body {
+  font-family: var(--font-ui);
+  background: var(--bg-color);
+  color: var(--text-primary);
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+[data-mode='elder'] body {
+  font-weight: 500;
+}
+
+[data-mode='elder'] a:focus-visible,
+[data-mode='elder'] button:focus-visible,
+[data-mode='elder'] .el-button:focus-visible,
+[data-mode='elder'] .el-input__wrapper:focus-within {
+  outline: 3px solid #0d3d5c;
+  outline-offset: 3px;
+}

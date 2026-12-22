@@ -1,0 +1,311 @@
+/* 常伴 Design System：产品级色彩、版式、卡片与交互基础 */
+:root {
+  --ds-green-500: #1b7053;
+  --ds-green-600: #176b46;
+  --ds-ink: #193c2d;
+  --ds-text: #314b40;
+  --ds-muted: #536b60;
+  --ds-line: #dcebe2;
+  --ds-surface: #fff;
+  --ds-background: #f4f8f5;
+  --ds-page-bg: var(--ds-background);
+  --ds-accent: var(--ds-green-500);
+  --ds-accent-hover: var(--ds-green-600);
+  --ds-page-max: 1180px;
+  --ds-font-body: 18px;
+  --site-bg: var(--ds-background);
+}
+body {
+  background: var(--ds-background);
+  color: var(--ds-text);
+  font-size: var(--ds-font-body);
+}
+body,
+.el-button,
+.el-input__inner,
+.el-textarea__inner {
+  font-family: var(--font-ui);
+}
+.elder-page > *,
+.family-page > * {
+  animation: ds-enter 0.32s ease backwards;
+}
+.elder-page > :nth-child(2),
+.family-page > :nth-child(2) {
+  animation-delay: 0.04s;
+}
+.elder-page > :nth-child(3),
+.family-page > :nth-child(3) {
+  animation-delay: 0.08s;
+}
+@keyframes ds-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 720px) {
+  :root {
+    --ds-font-body: 17px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .elder-page > *,
+  .family-page > * {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Desktop portals share one design system while keeping distinct, restrained accent themes. */
+.elder-portal {
+  --ds-accent: var(--ds-green-500);
+  --ds-accent-hover: var(--ds-green-600);
+  --ds-page-bg: #f6f8f5;
+  --ds-surface: #fff;
+  --ds-text: var(--ds-ink);
+  --ds-muted: #536b60;
+  --ds-line: #dcebe2;
+  --el-color-success: var(--ds-accent);
+  --el-color-danger: #be6256;
+  --el-color-info: #527f99;
+}
+.family-portal {
+  --ds-accent: var(--ds-green-500);
+  --ds-accent-hover: var(--ds-green-600);
+  --ds-page-bg: #f6f9f7;
+  --ds-surface: #fff;
+  --ds-text: var(--ds-ink);
+  --ds-muted: #536b60;
+  --ds-line: #dce9e2;
+  --el-color-success: var(--ds-accent);
+  --el-color-danger: #b65b51;
+  --el-color-info: #527f99;
+}
+.elder-portal,
+.family-portal {
+  --el-color-primary: var(--ds-accent);
+  --el-color-primary-dark-2: var(--ds-accent-hover);
+  --el-color-primary-light-3: color-mix(in srgb, var(--ds-accent) 70%, white);
+  --el-color-primary-light-5: color-mix(in srgb, var(--ds-accent) 50%, white);
+  --el-color-primary-light-7: color-mix(in srgb, var(--ds-accent) 30%, white);
+  --el-color-primary-light-8: color-mix(in srgb, var(--ds-accent) 20%, white);
+  --el-color-primary-light-9: color-mix(in srgb, var(--ds-accent) 10%, white);
+  --el-text-color-primary: var(--ds-text);
+  --el-text-color-regular: var(--ds-text);
+  --el-text-color-secondary: var(--ds-muted);
+  --el-border-color: var(--ds-line);
+  --el-border-color-light: color-mix(in srgb, var(--ds-line) 76%, white);
+  --el-border-color-lighter: color-mix(in srgb, var(--ds-line) 58%, white);
+  --el-bg-color: var(--ds-surface);
+  --el-fill-color-blank: var(--ds-surface);
+  --el-switch-on-color: var(--ds-accent);
+  color: var(--ds-text);
+  background: var(--ds-page-bg);
+}
+.elder-portal .el-card {
+  border: 1px solid var(--ds-line) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 3px 12px rgba(35, 59, 46, 0.045) !important;
+}
+.elder-portal .el-card:hover {
+  transform: none;
+  box-shadow: 0 5px 16px rgba(35, 59, 46, 0.07) !important;
+}
+.elder-portal .el-button--text {
+  color: var(--ds-accent);
+}
+.elder-portal .el-switch {
+  --el-switch-on-color: var(--ds-accent);
+}
+.elder-portal .el-input__wrapper,
+.elder-portal .el-textarea__inner,
+.elder-portal .el-select__wrapper {
+  border-radius: 10px;
+}
+.elder-portal :focus-visible,
+.family-portal :focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ds-accent) 28%, transparent);
+  outline-offset: 2px;
+}
+
+:root {
+  --el-color-primary: #1b7053;
+  --el-color-primary-dark-2: #13553c;
+  --el-color-primary-light-3: #418c71;
+  --el-color-primary-light-9: #f0f7f3;
+  --el-color-danger: #b54032;
+  --el-color-success: #1b7053;
+  --el-border-radius-base: 12px;
+  --el-font-size-base: 16px;
+}
+button:not([disabled]),
+summary {
+  cursor: pointer;
+}
+button[disabled] {
+  cursor: default;
+}
+.portal a {
+  text-decoration: none;
+}
+.portal h1,
+.portal h2,
+.portal h3 {
+  font-weight: 720;
+  line-height: 1.4;
+}
+.portal h1 {
+  font-size: clamp(26px, 3vw, 33px);
+}
+.portal h2 {
+  font-size: clamp(21px, 2vw, 25px);
+}
+.portal h3 {
+  font-size: 19px;
+}
+.portal :where(h1, h2, h3, strong, p) {
+  overflow-wrap: anywhere;
+}
+.portal-main,
+.portal-main > *,
+.portal-main section {
+  min-width: 0;
+}
+.surface {
+  min-width: 0;
+  padding: clamp(18px, 2.3vw, 28px);
+  background: white;
+  border: 1px solid var(--ds-line);
+  border-radius: 20px;
+  box-shadow: 0 4px 18px #244d3707;
+}
+.portal .el-button,
+.el-dialog .el-button,
+.n-dialog .n-button {
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 12px;
+}
+.portal .el-button + .el-button {
+  margin-left: 6px;
+}
+.elder-portal .el-button {
+  min-height: 50px;
+  font-size: 17px;
+}
+.el-button.is-text.el-button--danger,
+.el-button.is-link.el-button--danger {
+  color: #a83e2c;
+}
+.portal .el-input__wrapper,
+.portal .el-select__wrapper,
+.el-dialog .el-input__wrapper,
+.el-dialog .el-select__wrapper {
+  min-height: 46px;
+  font-size: 16px;
+}
+.el-dialog {
+  max-width: calc(100vw - 28px);
+  border-radius: 20px !important;
+  padding: 22px !important;
+  margin-top: min(10vh, 64px) !important;
+  margin-bottom: 104px !important;
+}
+.el-dialog .el-form-item__label,
+.el-dialog__title {
+  font-size: 17px;
+  font-weight: 600;
+}
+.el-dialog .el-input-number,
+.el-dialog .el-date-editor.el-input {
+  max-width: 100%;
+}
+.el-input-number .el-input-number__increase,
+.el-input-number .el-input-number__decrease {
+  height: auto;
+  bottom: 1px;
+}
+.el-dialog .el-input-number {
+  height: 46px;
+}
+.el-dropdown-menu .el-dropdown-menu__item {
+  font-size: 16px;
+  min-height: 46px;
+}
+.el-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.n-dialog {
+  max-width: calc(100vw - 28px);
+}
+.n-dialog .n-dialog__content .text-base {
+  font-size: 17px;
+}
+@media (max-width: 480px) {
+  .el-dialog {
+    padding: 18px !important;
+  }
+  .portal :where(.el-card__body, .el-card__header) {
+    padding: 16px;
+  }
+  .el-button {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+.elder-portal .el-tag {
+  min-height: 32px;
+  font-size: 16px;
+}
+.portal-main :is(#contacts, #progress, #family, #incoming, #outgoing) {
+  scroll-margin-top: 100px;
+}
+.portal-main :is(#contacts, #progress, #family, #incoming, #outgoing):is(:target, :focus) {
+  outline: 2px solid #87b69f;
+  outline-offset: 3px;
+  border-radius: 14px;
+}
+.portal .field-issue,
+.el-dialog .field-issue {
+  display: block;
+  width: 100%;
+  color: #983623;
+  font-size: 16px;
+  line-height: 1.55;
+  margin-top: 4px;
+}
+.portal [role='alert'],
+.portal .el-empty__description p,
+.n-message .n-message__content {
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.n-message {
+  max-width: calc(100vw - 24px);
+}
+.portal .el-button.is-disabled {
+  opacity: 0.78;
+}
+@media (max-width: 820px) {
+  .portal-main :is(#contacts, #progress, #family, #incoming, #outgoing) {
+    scroll-margin-top: 16px;
+  }
+  html {
+    scroll-padding-top: 80px;
+    scroll-padding-bottom: 90px;
+  }
+  .el-dialog .el-card {
+    overflow: visible;
+  }
+}

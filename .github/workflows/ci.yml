@@ -1,0 +1,116 @@
+name: Changban CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changban-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      TZ: Asia/Shanghai
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+          MYSQL_DATABASE: changban_ci
+          MYSQL_USER: changban_test
+          MYSQL_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          TZ: Asia/Shanghai
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=24
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install locked frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Check both modules and package the site
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Keep the checkout's Gradle version, use the official distribution in this temporary workspace.
+          echo 'b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+          wrapper=gradle/wrapper/gradle-wrapper.properties
+          grep -q 'gradle-9\.3\.1-bin\.zip$' "$wrapper"
+          sed -i -e 's|^distributionUrl=.*|distributionUrl=https://services.gradle.org/distributions/gradle-9.3.1-bin.zip|' -e '/^distributionSha256Sum=/d' "$wrapper"
+          printf '\ndistributionSha256Sum=b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06\n' >> "$wrapper"
+          bash ./gradlew --no-daemon -PwithFrontend check bootJar
+
+      - name: Install headless Chromium and Chinese fonts
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
+
+      - name: Run eight browser scenarios on an isolated database
+        shell: bash
+        env:
+          DB_URL: jdbc:mysql://127.0.0.1:${{ job.services.mysql.ports[3306] }}/changban_ci?serverTimezone=Asia/Shanghai&characterEncoding=utf8&sslMode=DISABLED&allowPublicKeyRetrieval=true
+          DB_USERNAME: changban_test
+          DB_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          SERVER_ADDRESS: 127.0.0.1
+          PORT: "18682"
+          SPRING_MAIL_HOST: 127.0.0.1
+          SPRING_MAIL_PORT: "18685"
+          CHANGBAN_MAIL_FROM: changban@example.test
+          MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
+          CHANGBAN_QA_URL: http://127.0.0.1:18682
+          CHANGBAN_QA_DISPOSABLE: "yes"
+          CHANGBAN_QA_SMTP: "18685"
+        run: |
+          set -euo pipefail
+          mapfile -t jars < <(find build/libs -maxdepth 1 -type f -name 'Changban-*.jar' ! -name '*-plain.jar')
+          [[ ${#jars[@]} == 1 ]] || { echo 'Expected one Changban bootJar'; exit 1; }
+          JWT_SECRET=$(openssl rand -hex 36)
+          echo "::add-mask::$JWT_SECRET"
+          log="$RUNNER_TEMP/changban.log"
+          JWT_SECRET="$JWT_SECRET" java -Duser.timezone=Asia/Shanghai -jar "${jars[0]}" --spring.profiles.active=prod > "$log" 2>&1 &
+          pid=$!
+          cleanup() {
+            result=$?
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" || true
+            if (( result != 0 )); then tail -n 80 "$log"; fi
+            exit "$result"
+          }
+          trap cleanup EXIT
+          for attempt in {1..100}; do
+            kill -0 "$pid"
+            if curl -fs --max-time 3 "$CHANGBAN_QA_URL/actuator/health" | grep -q '"UP"'; then
+              npm --prefix frontend run test:e2e
+              exit 0
+            fi
+            sleep 1
+          done
+          echo 'Application readiness timed out'
+          exit 1

@@ -1,0 +1,95 @@
+.family-portal .family-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 24px);
+  color: var(--ds-text);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.family-portal .family-panel {
+  min-width: 0;
+  border: 1px solid var(--ds-line);
+  padding: clamp(18px, 2.1vw, 28px);
+  border-radius: 20px;
+  background: var(--ds-surface);
+  box-shadow: 0 5px 20px rgba(31, 69, 49, 0.035);
+}
+.family-portal .family-action,
+.family-portal .family-inline-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 16px;
+  min-height: 46px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.family-portal .family-action {
+  background: var(--ds-accent);
+  color: #fff;
+  border-radius: 13px;
+  padding: 9px 18px;
+}
+.family-portal .family-action:hover {
+  background: var(--ds-accent-hover);
+}
+.family-portal .family-inline-link {
+  color: var(--ds-accent-hover);
+}
+.family-portal .family-inline-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.family-portal .family-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.family-portal .family-panel-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--ds-text);
+  font-size: clamp(20px, 2vw, 23px);
+  font-weight: 750;
+  line-height: 1.4;
+}
+.family-portal .family-panel-heading h2 .el-icon {
+  color: var(--ds-accent);
+}
+.family-portal .family-panel-heading > span {
+  color: var(--ds-muted);
+}
+.family-portal .family-page .el-button {
+  min-height: 44px;
+  font-size: 16px;
+}
+.family-portal .family-page .el-button + .el-button {
+  margin-left: 0;
+}
+.family-portal .family-alert {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  color: #784714;
+  background: #fff5e4;
+}
+.family-portal .family-page [id] {
+  scroll-margin-top: 130px;
+}
+.family-portal .family-action:focus-visible,
+.family-portal .family-page button:focus-visible,
+.family-portal .family-inline-link:focus-visible {
+  outline: 3px solid var(--ds-accent-hover);
+  outline-offset: 3px;
+}
